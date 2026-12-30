@@ -36,7 +36,7 @@ let book : S.Book.t =
   ; qty_exponent = -8
   ; origin = Some Inband
   ; rule = Some Futures
-  ; flags = { snapshot = true; includes_rpi = false; capped = true; maybe_bad = false }
+  ; flags = { snapshot = true; includes_rpi = false; capped = true; maybe_bad = false; continued = false }
   ; levels = [ { px = 1L; qty = 2L; side = Bid }; { px = 3L; qty = 0L; side = Ask } ]
   }
 ;;
@@ -83,7 +83,7 @@ let messages : S.t list =
       ; qty_exponent = -8
       ; origin = None
       ; rule = Some Checksummed
-      ; flags = { snapshot = false; includes_rpi = false; capped = false; maybe_bad = true }
+      ; flags = { snapshot = false; includes_rpi = false; capped = false; maybe_bad = true; continued = false }
       ; orders =
           [ { order_id = -1L; ts_order = ts_event; px = 3L; qty = 4L; side = Ask; action = Cancel } ]
       }
@@ -96,7 +96,7 @@ let messages : S.t list =
       }
   ; Statistic
       { ts_event
-      ; ts_recv
+      ; ts_recv = None
       ; ts_ref = Some ts_recv
       ; value = -125_000L
       ; ts_in_delta = 0
@@ -105,6 +105,21 @@ let messages : S.t list =
       ; stat_type = Funding_Rate8h
       ; exponent = -9
       ; measure = Price
+      ; interval = Some 28_800
+      }
+  ; Candle
+      { ts_event
+      ; open_ = 1L
+      ; high = 4L
+      ; low = -1L
+      ; close = 2L
+      ; volume_low = -1L
+      ; volume_high = 5L
+      ; span = 86_400
+      ; instrument_id = 7
+      ; publisher_id = 40_002
+      ; px_exponent = -9
+      ; qty_exponent = -8
       }
   ]
 ;;

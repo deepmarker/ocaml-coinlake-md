@@ -216,6 +216,7 @@ let statistic
       ~ts_recv
       ?ts_ref
       ?(ts_in_delta = 0)
+      ?(interval = no_count)
       ~stat_type
       ~measure
       ~value
@@ -236,6 +237,7 @@ let statistic
   u16 buf ~pos:(p + 42) "stat_type" (S.Stat_type.to_int stat_type);
   i8 buf ~pos:(p + 44) "exponent" exponent;
   Bigstring.unsafe_set_uint8 buf ~pos:(p + 45) (S.Measure.to_int measure);
+  count_opt buf ~pos:(p + 46) "interval" interval;
   commit t ~size
 ;;
 

@@ -80,6 +80,7 @@ val statistic
   -> ts_recv:Time_ns.t
   -> ?ts_ref:Time_ns.t
   -> ?ts_in_delta:int
+  -> ?interval:int
   -> stat_type:Md_schema.Stat_type.t
   -> measure:Md_schema.Measure.t
   -> value:int

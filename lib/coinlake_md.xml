@@ -15,7 +15,7 @@
      appends fields carrying sinceVersion. Fields go widest first, so that each is
      aligned relative to the start of its block. -->
 <sbe:messageSchema xmlns:sbe="http://fixprotocol.io/2016/sbe"
-                   package="coinlake.md" id="19780" version="0"
+                   package="coinlake.md" id="19780" version="1"
                    description="Coinlake market data" byteOrder="littleEndian">
   <types>
     <composite name="messageHeader">
@@ -109,6 +109,8 @@
       <choice name="includes_rpi">1</choice>
       <choice name="capped">2</choice>         <!-- coverage is a limit, not the book -->
       <choice name="maybe_bad">3</choice>      <!-- DBN's F_MAYBE_BAD_BOOK -->
+      <!-- The levels go on in the next message: a group holds 65,535. Files only. -->
+      <choice name="continued" sinceVersion="1">4</choice>
     </set>
   </types>
 
@@ -224,7 +226,8 @@
   <!-- 7: funding rates travel here too. -->
   <sbe:message name="Statistic" id="7" description="one published statistic">
     <field name="tsEvent"      id="1" type="int64"/>
-    <field name="tsRecv"       id="2" type="int64"/>
+    <!-- Absent as a trade's is. -->
+    <field name="tsRecv"       id="2" type="int64" presence="optional"/>
     <field name="tsRef"        id="3" type="int64" presence="optional"/>
     <field name="value"        id="4" type="int64"/>
     <field name="tsInDelta"    id="5" type="int32"/>
@@ -233,5 +236,25 @@
     <field name="statType"     id="8" type="StatType"/>
     <field name="exponent"     id="9" type="int8"/>
     <field name="measure"      id="10" type="Measure"/>
+    <!-- The seconds a funding rate covers. -->
+    <field name="interval"     id="11" type="uint32" presence="optional" sinceVersion="1"/>
+  </sbe:message>
+
+  <!-- 8: in files only, no worker publishes candles. -->
+  <sbe:message name="Candle" id="8" sinceVersion="1" description="the trades of a span of time">
+    <field name="tsEvent"      id="1" type="int64"/>  <!-- its start -->
+    <field name="open"         id="2" type="int64"/>
+    <field name="high"         id="3" type="int64"/>
+    <field name="low"          id="4" type="int64"/>
+    <field name="close"        id="5" type="int64"/>
+    <!-- The volume is 128 bits, volumeHigh x 2^64 + volumeLow: a day of a cheap coin at
+         8 decimals is past 64. -->
+    <field name="volumeLow"    id="6" type="uint64"/>
+    <field name="volumeHigh"   id="7" type="uint64"/>
+    <field name="span"         id="8" type="uint32"/>  <!-- seconds -->
+    <field name="instrumentId" id="9" type="uint32"/>
+    <field name="publisherId"  id="10" type="uint16"/>
+    <field name="pxExponent"   id="11" type="int8"/>
+    <field name="qtyExponent"  id="12" type="int8"/>
   </sbe:message>
 </sbe:messageSchema>

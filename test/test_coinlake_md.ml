@@ -188,7 +188,7 @@ let write_book ?(first = 10) ?(last = 12) ?(snapshot = false) w levels =
 ;;
 
 let flags snapshot =
-  { S.Book_flags.snapshot; includes_rpi = false; capped = false; maybe_bad = false }
+  { S.Book_flags.snapshot; includes_rpi = false; capped = false; maybe_bad = false; continued = false }
 ;;
 
 let book ?(first = Some 10L) ?(last = Some 12L) ?(snapshot = false) levels : S.Book.t =
@@ -361,7 +361,7 @@ let test_statistic_and_loss () =
     w
     [ Statistic
         { ts_event = i64 ts_event
-        ; ts_recv = i64 ts_recv
+        ; ts_recv = Some (i64 ts_recv)
         ; ts_ref = Some (i64 ts_recv)
         ; value = -125_000L
         ; ts_in_delta = 0
@@ -370,6 +370,7 @@ let test_statistic_and_loss () =
         ; stat_type = Funding_Rate8h
         ; exponent = -9
         ; measure = Price
+        ; interval = None
         }
     ; expect_lost (Some 7) Source_lost
     ; expect_lost None Transport_lost
@@ -400,6 +401,31 @@ let test_raw () =
   Writer.commit_raw w ~bytes;
   Alcotest.(check int) "messages" 2 (Writer.messages w);
   check_same "raw" w [ trade 1L; Book (book (levels 2)) ]
+;;
+
+(* The seconds a rate covers, which most statistics do not have. *)
+let test_statistic_interval () =
+  let interval interval =
+    let write w =
+      Writer.statistic
+        w
+        ~publisher_id:2
+        ~instrument_id:7
+        ~ts_event
+        ~ts_recv
+        ?interval
+        ~stat_type:Funding_Rate8h
+        ~measure:Price
+        ~value:1
+        ~exponent:(-4)
+        ()
+    in
+    match Writer.collect write with
+    | [ Statistic s ] -> s.interval
+    | _ -> Alcotest.fail "not one statistic"
+  in
+  Alcotest.(check (option int)) "eight hours" (Some 28_800) (interval (Some 28_800));
+  Alcotest.(check (option int)) "none" None (interval None)
 ;;
 
 let test_statistic_scale () =
@@ -487,6 +513,7 @@ let () =
         ; case "statistic and losses" test_statistic_and_loss
         ; case "a late message" test_late_message
         ; case "bytes of another encoder" test_raw
+        ; case "a statistic's interval" test_statistic_interval
         ; case "a large statistic" test_statistic_scale
         ; case "nothing is cut to fit" test_out_of_range
         ; case "an unknown message is skipped" test_unknown_skipped
