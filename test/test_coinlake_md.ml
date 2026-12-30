@@ -63,7 +63,7 @@ let write_trade ?(instrument_id = 7) ?(sequence = 1) ?(ts_in_delta = 1_500_000) 
 let trade ?(sequence = Some 1L) qty : S.t =
   Trade
     { ts_event = i64 ts_event
-    ; ts_recv = i64 ts_recv
+    ; ts_recv = Some (i64 ts_recv)
     ; px = 110_000L
     ; qty
     ; sequence

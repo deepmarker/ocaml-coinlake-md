@@ -1,5 +1,6 @@
 (test
  (name test_coinlake_md)
+ (modules test_coinlake_md)
  (preprocess
   (pps ppx_jane))
  (libraries
@@ -8,3 +9,22 @@
   core_unix.time_ns_unix
   coinlake_md
   alcotest))
+
+(executable
+ (name golden)
+ (modules golden)
+ (preprocess
+  (pps ppx_jane))
+ (libraries coinlake_md core core_kernel.iobuf))
+
+; Accept a change of the format with dune promote.
+
+(rule
+ (with-stdout-to
+  golden.bin.gen
+  (run ./golden.exe)))
+
+(rule
+ (alias runtest)
+ (action
+  (diff golden.bin golden.bin.gen)))

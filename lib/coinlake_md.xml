@@ -125,13 +125,15 @@
   <!-- 2 -->
   <sbe:message name="Trade" id="2" description="one execution">
     <field name="tsEvent"      id="1" type="int64"/>
-    <field name="tsRecv"       id="2" type="int64"/>
+    <!-- Absent where the time it was received at is not known, as in a venue's archive. -->
+    <field name="tsRecv"       id="2" type="int64" presence="optional"/>
     <field name="px"           id="3" type="int64"/>
     <field name="qty"          id="4" type="int64"/>
     <!-- The venue's number for the execution, whole: its trade id where that is a
          number, else the sequence it gives the trade. -->
     <field name="sequence"     id="5" type="uint64" presence="optional"/>
-    <!-- tsRecv less the time the venue sent it, in ns, held to the bounds of an int32. -->
+    <!-- tsRecv less the time the venue sent it, in ns, held to the bounds of an int32.
+         Without a tsRecv, tsEvent less that time. -->
     <field name="tsInDelta"    id="6" type="int32"/>
     <field name="instrumentId" id="7" type="uint32"/>
     <field name="publisherId"  id="8" type="uint16"/>
