@@ -100,8 +100,11 @@
       <validValue name="Net_Change_Pct">20006</validValue>
       <validValue name="Mark_Price">20007</validValue>
       <validValue name="Index_Price">20008</validValue>
-      <!-- The venue's estimate of the next rate. 20001 until 2026-12-30, on Aeron only. -->
+      <!-- The venue's estimate of the next rate, scaled to 8 hours. 20001 until 2026-12-30,
+           on Aeron only. -->
       <validValue name="Indicative_Funding_Rate8h">20009</validValue>
+      <!-- The same as the venue states it, for its own interval. -->
+      <validValue name="Indicative_Funding_Rate">20010</validValue>
     </enum>
     <!-- What the number of a statistic is: DBN has a field for each. -->
     <enum name="Measure" encodingType="uint8">
