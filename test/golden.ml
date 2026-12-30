@@ -121,6 +121,26 @@ let messages : S.t list =
       ; px_exponent = -9
       ; qty_exponent = -8
       }
+  ; Option_trade
+      { ts_event
+      ; ts_recv = None
+      ; px = 4L
+      ; qty = 1L
+      ; sequence = Some 28L
+      ; mark_px = Some 31_315_999L
+      ; index_px = Some 7_374_235L
+      ; ts_in_delta = 0
+      ; instrument_id = 7
+      ; iv = Some 7416
+      ; publisher_id = 40_002
+      ; px_exponent = -4
+      ; qty_exponent = -1
+      ; mark_exponent = -8
+      ; index_exponent = -2
+      ; iv_exponent = -2
+      ; side = Ask
+      ; flags = { block = false; combo = true }
+      }
   ; File_header
       { start = ts_event
       ; stop = ts_recv
@@ -131,7 +151,7 @@ let messages : S.t list =
           [ { absence = Part_of_span; symbol = "A" }; { absence = Whole_span; symbol = "BC" } ]
       ; dataset = "KRK.ARCHIVE"
       }
-  ; File_end { messages = 10L }
+  ; File_end { messages = 11L }
   ]
 ;;
 
