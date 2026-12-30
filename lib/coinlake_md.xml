@@ -15,7 +15,7 @@
      appends fields carrying sinceVersion. Fields go widest first, so that each is
      aligned relative to the start of its block. -->
 <sbe:messageSchema xmlns:sbe="http://fixprotocol.io/2016/sbe"
-                   package="coinlake.md" id="19780" version="1"
+                   package="coinlake.md" id="19780" version="2"
                    description="Coinlake market data" byteOrder="littleEndian">
   <types>
     <composite name="messageHeader">
@@ -112,6 +112,19 @@
       <!-- The levels go on in the next message: a group holds 65,535. Files only. -->
       <choice name="continued" sinceVersion="1">4</choice>
     </set>
+    <enum name="Contents" encodingType="uint8">
+      <validValue name="trades">1</validValue>
+      <validValue name="aggregated_trades">2</validValue>
+      <validValue name="candles">3</validValue>
+      <validValue name="book_updates">4</validValue>
+      <validValue name="book_snapshots">5</validValue>
+      <validValue name="statistics">6</validValue>
+    </enum>
+    <!-- How much of the span asked for has nothing of a symbol. -->
+    <enum name="Absence" encodingType="uint8">
+      <validValue name="part_of_span">1</validValue>
+      <validValue name="whole_span">2</validValue>
+    </enum>
   </types>
 
   <!-- 1: on every stream, ahead of the first message of an instrument in a session. -->
@@ -256,5 +269,27 @@
     <field name="publisherId"  id="10" type="uint16"/>
     <field name="pxExponent"   id="11" type="int8"/>
     <field name="qtyExponent"  id="12" type="int8"/>
+  </sbe:message>
+
+  <!-- 9: the first message of a file, and only there: what the file is. The instruments
+       come next. -->
+  <sbe:message name="FileHeader" id="9" sinceVersion="2" description="what a file holds">
+    <field name="start"        id="1" type="int64"/>  <!-- the span asked for, [start, stop) -->
+    <field name="stop"         id="2" type="int64"/>
+    <!-- Nanoseconds: of a candle, or between two snapshots. Absent for snapshots taken
+         at every update, and for the rest. -->
+    <field name="interval"     id="3" type="int64" presence="optional"/>
+    <field name="levels"       id="4" type="uint32" presence="optional"/>  <!-- of a snapshot, a side -->
+    <field name="contents"     id="5" type="Contents"/>
+    <group name="absent" id="6" dimensionType="groupSizeEncoding">
+      <field name="absence"    id="7" type="Absence"/>
+      <data  name="symbol"     id="8" type="varString"/>
+    </group>
+    <data  name="dataset"      id="9" type="varString"/>  <!-- as KRK.ARCHIVE -->
+  </sbe:message>
+
+  <!-- 10: the last message of a file that has a header. Without it the file is not whole. -->
+  <sbe:message name="FileEnd" id="10" sinceVersion="2" description="the file is whole">
+    <field name="messages"     id="1" type="uint64"/>  <!-- ahead of this one, the header included -->
   </sbe:message>
 </sbe:messageSchema>

@@ -121,6 +121,17 @@ let messages : S.t list =
       ; px_exponent = -9
       ; qty_exponent = -8
       }
+  ; File_header
+      { start = ts_event
+      ; stop = ts_recv
+      ; interval = Some 60_000_000_000L
+      ; levels = None
+      ; contents = Candles
+      ; absent =
+          [ { absence = Part_of_span; symbol = "A" }; { absence = Whole_span; symbol = "BC" } ]
+      ; dataset = "KRK.ARCHIVE"
+      }
+  ; File_end { messages = 10L }
   ]
 ;;
 
