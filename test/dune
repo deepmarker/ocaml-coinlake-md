@@ -1,0 +1,10 @@
+(test
+ (name test_coinlake_md)
+ (preprocess
+  (pps ppx_jane))
+ (libraries
+  core
+  core_kernel.iobuf
+  core_unix.time_ns_unix
+  coinlake_md
+  alcotest))

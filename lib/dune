@@ -1,0 +1,18 @@
+; Coinlake's market data messages: what the live workers put on Aeron, written from the
+; venues' own messages by the exchanges libraries. Compiled from the schema on
+; every build. See doc/fh/coinlake-md-sbe.md in the dm repository.
+
+(rule
+ (target md_schema.ml)
+ (deps
+  (:schema coinlake_md.xml)
+  (:sbec %{bin:sbec}))
+ (action
+  (run %{sbec} gen %{schema} -o %{target})))
+
+(library
+ (name coinlake_md)
+ (public_name coinlake_md)
+ (preprocess
+  (pps ppx_jane))
+ (libraries core bigdecimal core_kernel.iobuf sbe))

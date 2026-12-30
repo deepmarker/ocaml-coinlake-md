@@ -1,0 +1,235 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- Coinlake market data on our own Aeron streams. See doc/fh/coinlake-md-sbe.md.
+
+     What is kept from DBN: fixed-layout records, (publisher_id, instrument_id) identity
+     with the mapping announced ahead of the data it names, ts_event / ts_recv /
+     ts_in_delta with DBN's meanings, one stream per kind of data, its side letters.
+
+     What is not: 32-bit sizes, prices fixed at 1e-9, a quantity whose scale the reader
+     has to fetch elsewhere, one 56-byte row per book level, and depth provenance carried
+     as text in a SystemMsg.
+
+     A number is mantissa x 10^exponent, the exponents being in the message.
+
+     The schema id is 0x4D44, the ASCII letters "MD". It never changes. A later version
+     appends fields carrying sinceVersion. Fields go widest first, so that each is
+     aligned relative to the start of its block. -->
+<sbe:messageSchema xmlns:sbe="http://fixprotocol.io/2016/sbe"
+                   package="coinlake.md" id="19780" version="0"
+                   description="Coinlake market data" byteOrder="littleEndian">
+  <types>
+    <composite name="messageHeader">
+      <type name="blockLength" primitiveType="uint16"/>
+      <type name="templateId" primitiveType="uint16"/>
+      <type name="schemaId" primitiveType="uint16"/>
+      <type name="version" primitiveType="uint16"/>
+    </composite>
+    <composite name="groupSizeEncoding">
+      <type name="blockLength" primitiveType="uint16"/>
+      <type name="numInGroup" primitiveType="uint16"/>
+    </composite>
+    <composite name="varString">
+      <type name="length" primitiveType="uint16"/>
+      <type name="varData" length="0" primitiveType="uint8" characterEncoding="UTF-8"/>
+    </composite>
+    <type name="u8" primitiveType="uint8"/>
+    <type name="u16" primitiveType="uint16"/>
+
+    <!-- DBN's letters. On a trade, the aggressor's side. -->
+    <enum name="Side" encodingType="char">
+      <validValue name="ask">A</validValue>
+      <validValue name="bid">B</validValue>
+      <validValue name="none">N</validValue>
+    </enum>
+    <enum name="OrderAction" encodingType="char">
+      <validValue name="add">A</validValue>
+      <validValue name="modify">M</validValue>
+      <validValue name="cancel">C</validValue>
+    </enum>
+
+    <!-- Where the levels came from: the data connection itself, or a REST snapshot.
+         Absent when the producer does not know. -->
+    <enum name="Origin" encodingType="uint8">
+      <validValue name="inband">0</validValue>
+      <validValue name="outband">1</validValue>
+    </enum>
+    <!-- How a consumer joins one message to the last. Absent for a venue whose feed
+         states no continuity. -->
+    <enum name="Rule" encodingType="uint8">
+      <validValue name="spot">0</validValue>        <!-- U..u, prev u + 1 -->
+      <validValue name="futures">1</validValue>     <!-- pu -->
+      <validValue name="ordered">2</validValue>     <!-- dense seq_no -->
+      <!-- Nothing numbered: the producer checks the venue's checksum after every
+           message and says the book is lost when it fails. -->
+      <validValue name="checksummed">3</validValue>
+    </enum>
+    <enum name="Loss" encodingType="uint8">
+      <validValue name="source_lost">1</validValue>
+      <validValue name="transport_lost">2</validValue>
+    </enum>
+    <!-- DBN's stat_type, then, from 20000, what it lacks. -->
+    <enum name="StatType" encodingType="u16">
+      <validValue name="Opening_Price">1</validValue>
+      <validValue name="Indicative_Opening_Price">2</validValue>
+      <validValue name="Settlement_Price">3</validValue>
+      <validValue name="Trading_Session_Low_Price">4</validValue>
+      <validValue name="Trading_Session_High_Price">5</validValue>
+      <validValue name="Cleared_Volume">6</validValue>
+      <validValue name="Lowest_Offer">7</validValue>
+      <validValue name="Highest_Bid">8</validValue>
+      <validValue name="Open_Interest">9</validValue>
+      <validValue name="Fixing_Price">10</validValue>
+      <validValue name="Close_Price">11</validValue>
+      <validValue name="Net_Change">12</validValue>
+      <validValue name="Vwap">13</validValue>
+      <validValue name="Volatility">14</validValue>
+      <validValue name="Delta">15</validValue>
+      <validValue name="Uncrossing_Price">16</validValue>
+      <validValue name="Upper_Price_Limit">17</validValue>
+      <validValue name="Lower_Price_Limit">18</validValue>
+      <validValue name="Block_Volume">19</validValue>
+      <validValue name="Venue_Specific_Volume1">10001</validValue>
+      <validValue name="Funding_Rate8h">20000</validValue>
+      <validValue name="Indicative_Funding_Rate8h">20001</validValue>
+      <validValue name="Funding_Premium8h">20002</validValue>
+      <validValue name="Funding_Index">20003</validValue>
+      <validValue name="Cleared_Quote_Volume">20004</validValue>
+      <validValue name="Num_Trades">20005</validValue>
+      <validValue name="Net_Change_Pct">20006</validValue>
+      <validValue name="Mark_Price">20007</validValue>
+      <validValue name="Index_Price">20008</validValue>
+    </enum>
+    <!-- What the number of a statistic is: DBN has a field for each. -->
+    <enum name="Measure" encodingType="uint8">
+      <validValue name="price">0</validValue>     <!-- or a rate, or a ratio -->
+      <validValue name="quantity">1</validValue>
+    </enum>
+    <set name="BookFlags" encodingType="u8">
+      <choice name="snapshot">0</choice>       <!-- replaces the book: clear it first -->
+      <choice name="includes_rpi">1</choice>
+      <choice name="capped">2</choice>         <!-- coverage is a limit, not the book -->
+      <choice name="maybe_bad">3</choice>      <!-- DBN's F_MAYBE_BAD_BOOK -->
+    </set>
+  </types>
+
+  <!-- 1: on every stream, ahead of the first message of an instrument in a session. -->
+  <sbe:message name="Instrument" id="1" description="what an instrument_id names">
+    <field name="tsEvent"      id="1" type="int64"/>
+    <field name="validFrom"    id="2" type="int64"/>
+    <field name="validTo"      id="3" type="int64" presence="optional"/>
+    <field name="instrumentId" id="4" type="uint32"/>
+    <field name="publisherId"  id="5" type="uint16"/>
+    <data  name="rawSymbol"    id="6" type="varString"/>
+  </sbe:message>
+
+  <!-- 2 -->
+  <sbe:message name="Trade" id="2" description="one execution">
+    <field name="tsEvent"      id="1" type="int64"/>
+    <field name="tsRecv"       id="2" type="int64"/>
+    <field name="px"           id="3" type="int64"/>
+    <field name="qty"          id="4" type="int64"/>
+    <!-- The venue's number for the execution, whole: its trade id where that is a
+         number, else the sequence it gives the trade. -->
+    <field name="sequence"     id="5" type="uint64" presence="optional"/>
+    <!-- tsRecv less the time the venue sent it, in ns, held to the bounds of an int32. -->
+    <field name="tsInDelta"    id="6" type="int32"/>
+    <field name="instrumentId" id="7" type="uint32"/>
+    <field name="publisherId"  id="8" type="uint16"/>
+    <field name="pxExponent"   id="9" type="int8"/>
+    <field name="qtyExponent"  id="10" type="int8"/>
+    <field name="side"         id="11" type="Side"/>
+  </sbe:message>
+
+  <!-- 3: an absent price is an empty side. -->
+  <sbe:message name="Quote" id="3" description="best bid and offer">
+    <field name="tsEvent"      id="1" type="int64"/>
+    <field name="tsRecv"       id="2" type="int64"/>
+    <field name="bidPx"        id="3" type="int64" presence="optional"/>
+    <field name="bidQty"       id="4" type="int64"/>
+    <field name="askPx"        id="5" type="int64" presence="optional"/>
+    <field name="askQty"       id="6" type="int64"/>
+    <field name="updateId"     id="7" type="uint64" presence="optional"/>
+    <!-- Orders at the price, where the venue says. -->
+    <field name="bidCount"     id="8" type="uint32" presence="optional"/>
+    <field name="askCount"     id="9" type="uint32" presence="optional"/>
+    <field name="tsInDelta"    id="10" type="int32"/>
+    <field name="instrumentId" id="11" type="uint32"/>
+    <field name="publisherId"  id="12" type="uint16"/>
+    <field name="pxExponent"   id="13" type="int8"/>
+    <field name="qtyExponent"  id="14" type="int8"/>
+  </sbe:message>
+
+  <!-- 4: one venue message, whole, with its provenance. -->
+  <sbe:message name="Book" id="4" description="price levels set by one venue message">
+    <field name="tsEvent"       id="1" type="int64"/>
+    <field name="tsRecv"        id="2" type="int64"/>
+    <field name="sessionId"     id="3" type="uint64"/>
+    <!-- The effective range: the first id is the one after the previous message's last. -->
+    <field name="firstUpdateId" id="4" type="uint64" presence="optional"/>
+    <field name="lastUpdateId"  id="5" type="uint64" presence="optional"/>
+    <field name="tsInDelta"     id="6" type="int32"/>
+    <field name="instrumentId"  id="7" type="uint32"/>
+    <field name="coverage"      id="8" type="uint32" presence="optional"/>
+    <field name="publisherId"   id="9" type="uint16"/>
+    <field name="pxExponent"    id="10" type="int8"/>
+    <field name="qtyExponent"   id="11" type="int8"/>
+    <field name="origin"        id="12" type="Origin" presence="optional"/>
+    <field name="rule"          id="13" type="Rule" presence="optional"/>
+    <field name="flags"         id="14" type="BookFlags"/>
+    <group name="levels" id="15" dimensionType="groupSizeEncoding">
+      <field name="px"   id="16" type="int64"/>
+      <field name="qty"  id="17" type="int64"/>  <!-- the level's new total; 0 removes it -->
+      <field name="side" id="18" type="Side"/>
+    </group>
+  </sbe:message>
+
+  <!-- 5: the same for a venue that publishes single orders. -->
+  <sbe:message name="OrderBook" id="5" description="orders changed by one venue message">
+    <field name="tsEvent"       id="1" type="int64"/>
+    <field name="tsRecv"        id="2" type="int64"/>
+    <field name="sessionId"     id="3" type="uint64"/>
+    <field name="firstUpdateId" id="4" type="uint64" presence="optional"/>
+    <field name="lastUpdateId"  id="5" type="uint64" presence="optional"/>
+    <field name="tsInDelta"     id="6" type="int32"/>
+    <field name="instrumentId"  id="7" type="uint32"/>
+    <field name="coverage"      id="8" type="uint32" presence="optional"/>
+    <field name="publisherId"   id="9" type="uint16"/>
+    <field name="pxExponent"    id="10" type="int8"/>
+    <field name="qtyExponent"   id="11" type="int8"/>
+    <field name="origin"        id="12" type="Origin" presence="optional"/>
+    <field name="rule"          id="13" type="Rule" presence="optional"/>
+    <field name="flags"         id="14" type="BookFlags"/>
+    <group name="orders" id="15" dimensionType="groupSizeEncoding">
+      <field name="orderId" id="16" type="uint64"/>
+      <field name="tsOrder" id="17" type="int64"/>
+      <field name="px"      id="18" type="int64"/>
+      <field name="qty"     id="19" type="int64"/>
+      <field name="side"    id="20" type="Side"/>
+      <field name="action"  id="21" type="OrderAction"/>
+    </group>
+  </sbe:message>
+
+  <!-- 6: the books built so far cannot be trusted. transport_lost with no instrument
+       concerns every book of the publisher. -->
+  <sbe:message name="BookLost" id="6" description="a book must be rebuilt">
+    <field name="tsEvent"      id="1" type="int64"/>
+    <field name="sessionId"    id="2" type="uint64"/>
+    <field name="instrumentId" id="3" type="uint32" presence="optional"/>
+    <field name="publisherId"  id="4" type="uint16"/>
+    <field name="loss"         id="5" type="Loss"/>
+  </sbe:message>
+
+  <!-- 7: funding rates travel here too. -->
+  <sbe:message name="Statistic" id="7" description="one published statistic">
+    <field name="tsEvent"      id="1" type="int64"/>
+    <field name="tsRecv"       id="2" type="int64"/>
+    <field name="tsRef"        id="3" type="int64" presence="optional"/>
+    <field name="value"        id="4" type="int64"/>
+    <field name="tsInDelta"    id="5" type="int32"/>
+    <field name="instrumentId" id="6" type="uint32"/>
+    <field name="publisherId"  id="7" type="uint16"/>
+    <field name="statType"     id="8" type="StatType"/>
+    <field name="exponent"     id="9" type="int8"/>
+    <field name="measure"      id="10" type="Measure"/>
+  </sbe:message>
+</sbe:messageSchema>
