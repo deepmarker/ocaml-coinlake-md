@@ -53,6 +53,59 @@ val trade
   -> side:Md_schema.Side.t
   -> unit
 
+(** A trade with the option's market at its time. [mark_px] and [index_px] can be
+    {!no_px}, and [iv] {!no_count}. *)
+val option_trade
+  :  t
+  -> publisher_id:int
+  -> instrument_id:int
+  -> ts_event:Time_ns.t
+  -> ts_recv:Time_ns.t
+  -> ts_in_delta:int
+  -> px:int
+  -> px_exponent:int
+  -> qty:int
+  -> qty_exponent:int
+  -> sequence:int
+  -> mark_px:int
+  -> mark_exponent:int
+  -> index_px:int
+  -> index_exponent:int
+  -> iv:int
+  -> iv_exponent:int
+  -> side:Md_schema.Side.t
+  -> flags:Md_schema.Trade_flags.t
+  -> unit
+
+(** The prices, the open interest and the greeks can be {!no_px}, the volatilities
+    {!no_count}. *)
+val option_ticker
+  :  t
+  -> publisher_id:int
+  -> instrument_id:int
+  -> ts_event:Time_ns.t
+  -> ts_recv:Time_ns.t
+  -> ts_in_delta:int
+  -> mark_px:int
+  -> mark_exponent:int
+  -> forward_px:int
+  -> forward_exponent:int
+  -> index_px:int
+  -> index_exponent:int
+  -> open_interest:int
+  -> qty_exponent:int
+  -> delta:int
+  -> gamma:int
+  -> vega:int
+  -> theta:int
+  -> rho:int
+  -> greeks_exponent:int
+  -> mark_iv:int
+  -> bid_iv:int
+  -> ask_iv:int
+  -> iv_exponent:int
+  -> unit
+
 val quote
   :  t
   -> publisher_id:int

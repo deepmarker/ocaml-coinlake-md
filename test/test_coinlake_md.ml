@@ -130,6 +130,122 @@ let test_absent () =
     ]
 ;;
 
+let test_options () =
+  let w = Writer.create ~capacity:1 () in
+  let trade ~mark_px ~iv flags =
+    Writer.option_trade
+      w
+      ~publisher_id:2
+      ~instrument_id:7
+      ~ts_event
+      ~ts_recv
+      ~ts_in_delta:(-3)
+      ~px:4
+      ~px_exponent:(-4)
+      ~qty:5
+      ~qty_exponent:(-1)
+      ~sequence:28
+      ~mark_px
+      ~mark_exponent:(-9)
+      ~index_px:6
+      ~index_exponent:(-8)
+      ~iv
+      ~iv_exponent:(-2)
+      ~side:Ask
+      ~flags
+  in
+  let ticker ~forward_px ~rho ~bid_iv =
+    Writer.option_ticker
+      w
+      ~publisher_id:2
+      ~instrument_id:7
+      ~ts_event
+      ~ts_recv
+      ~ts_in_delta:(-3)
+      ~mark_px:11
+      ~mark_exponent:(-9)
+      ~forward_px
+      ~forward_exponent:(-8)
+      ~index_px:13
+      ~index_exponent:(-7)
+      ~open_interest:14
+      ~qty_exponent:(-1)
+      ~delta:(-15)
+      ~gamma:16
+      ~vega:17
+      ~theta:(-18)
+      ~rho
+      ~greeks_exponent:(-6)
+      ~mark_iv:20
+      ~bid_iv
+      ~ask_iv:22
+      ~iv_exponent:(-2)
+  in
+  let combo : S.Trade_flags.t = { block = false; combo = true } in
+  let block : S.Trade_flags.t = { block = true; combo = false } in
+  trade ~mark_px:3 ~iv:7416 combo;
+  trade ~mark_px:Writer.no_px ~iv:Writer.no_count block;
+  ticker ~forward_px:12 ~rho:19 ~bid_iv:21;
+  ticker ~forward_px:Writer.no_px ~rho:Writer.no_px ~bid_iv:Writer.no_count;
+  let expect_trade mark_px iv flags : S.t =
+    Option_trade
+      { ts_event = i64 ts_event
+      ; ts_recv = Some (i64 ts_recv)
+      ; px = 4L
+      ; qty = 5L
+      ; sequence = Some 28L
+      ; mark_px
+      ; index_px = Some 6L
+      ; ts_in_delta = -3
+      ; instrument_id = 7
+      ; iv
+      ; publisher_id = 2
+      ; px_exponent = -4
+      ; qty_exponent = -1
+      ; mark_exponent = -9
+      ; index_exponent = -8
+      ; iv_exponent = -2
+      ; side = Ask
+      ; flags
+      }
+  in
+  let expect_ticker forward_px rho bid_iv : S.t =
+    Option_ticker
+      { ts_event = i64 ts_event
+      ; ts_recv = i64 ts_recv
+      ; mark_px = Some 11L
+      ; forward_px
+      ; index_px = Some 13L
+      ; open_interest = Some 14L
+      ; delta = Some (-15L)
+      ; gamma = Some 16L
+      ; vega = Some 17L
+      ; theta = Some (-18L)
+      ; rho
+      ; ts_in_delta = -3
+      ; instrument_id = 7
+      ; mark_iv = Some 20
+      ; bid_iv
+      ; ask_iv = Some 22
+      ; publisher_id = 2
+      ; mark_exponent = -9
+      ; forward_exponent = -8
+      ; index_exponent = -7
+      ; qty_exponent = -1
+      ; greeks_exponent = -6
+      ; iv_exponent = -2
+      }
+  in
+  check_same
+    "options"
+    w
+    [ expect_trade (Some 3L) (Some 7416) combo
+    ; expect_trade None None block
+    ; expect_ticker (Some 12L) (Some 19L) (Some 21)
+    ; expect_ticker None None None
+    ]
+;;
+
 let test_instrument () =
   let w = Writer.create () in
   let one valid_to =
@@ -506,6 +622,7 @@ let () =
     [ ( "wire"
       , [ case "sizes beyond 32 bits" test_sizes
         ; case "absent fields" test_absent
+        ; case "options" test_options
         ; case "instrument" test_instrument
         ; case "books" test_books
         ; case "order books" test_order_book

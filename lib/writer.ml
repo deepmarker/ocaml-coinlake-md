@@ -206,6 +206,110 @@ let quote
   commit t ~size
 ;;
 
+let[@inline] u8 buf ~pos v = Bigstring.unsafe_set_uint8 buf ~pos v
+
+let option_trade
+      t
+      ~publisher_id
+      ~instrument_id
+      ~ts_event
+      ~ts_recv
+      ~ts_in_delta
+      ~px
+      ~px_exponent
+      ~qty
+      ~qty_exponent
+      ~sequence
+      ~mark_px
+      ~mark_exponent
+      ~index_px
+      ~index_exponent
+      ~iv
+      ~iv_exponent
+      ~side
+      ~flags
+  =
+  let block_length = S.Option_trade.block_length in
+  let size = header_length + block_length in
+  let p = start t ~size ~block_length ~template_id:S.Option_trade.template_id in
+  let buf = t.buf in
+  time buf ~pos:p ts_event;
+  time buf ~pos:(p + 8) ts_recv;
+  i64 buf ~pos:(p + 16) px;
+  i64 buf ~pos:(p + 24) qty;
+  id buf ~pos:(p + 32) "sequence" sequence;
+  px_opt buf ~pos:(p + 40) mark_px;
+  px_opt buf ~pos:(p + 48) index_px;
+  delta buf ~pos:(p + 56) ts_in_delta;
+  u32 buf ~pos:(p + 60) "instrument_id" instrument_id;
+  count_opt buf ~pos:(p + 64) "iv" iv;
+  u16 buf ~pos:(p + 68) "publisher_id" publisher_id;
+  i8 buf ~pos:(p + 70) "px_exponent" px_exponent;
+  i8 buf ~pos:(p + 71) "qty_exponent" qty_exponent;
+  i8 buf ~pos:(p + 72) "mark_exponent" mark_exponent;
+  i8 buf ~pos:(p + 73) "index_exponent" index_exponent;
+  i8 buf ~pos:(p + 74) "iv_exponent" iv_exponent;
+  u8 buf ~pos:(p + 75) (side_byte side);
+  u8 buf ~pos:(p + 76) (S.Trade_flags.to_int flags);
+  commit t ~size
+;;
+
+let option_ticker
+      t
+      ~publisher_id
+      ~instrument_id
+      ~ts_event
+      ~ts_recv
+      ~ts_in_delta
+      ~mark_px
+      ~mark_exponent
+      ~forward_px
+      ~forward_exponent
+      ~index_px
+      ~index_exponent
+      ~open_interest
+      ~qty_exponent
+      ~delta:delta_
+      ~gamma
+      ~vega
+      ~theta
+      ~rho
+      ~greeks_exponent
+      ~mark_iv
+      ~bid_iv
+      ~ask_iv
+      ~iv_exponent
+  =
+  let block_length = S.Option_ticker.block_length in
+  let size = header_length + block_length in
+  let p = start t ~size ~block_length ~template_id:S.Option_ticker.template_id in
+  let buf = t.buf in
+  time buf ~pos:p ts_event;
+  time buf ~pos:(p + 8) ts_recv;
+  px_opt buf ~pos:(p + 16) mark_px;
+  px_opt buf ~pos:(p + 24) forward_px;
+  px_opt buf ~pos:(p + 32) index_px;
+  px_opt buf ~pos:(p + 40) open_interest;
+  px_opt buf ~pos:(p + 48) delta_;
+  px_opt buf ~pos:(p + 56) gamma;
+  px_opt buf ~pos:(p + 64) vega;
+  px_opt buf ~pos:(p + 72) theta;
+  px_opt buf ~pos:(p + 80) rho;
+  delta buf ~pos:(p + 88) ts_in_delta;
+  u32 buf ~pos:(p + 92) "instrument_id" instrument_id;
+  count_opt buf ~pos:(p + 96) "mark_iv" mark_iv;
+  count_opt buf ~pos:(p + 100) "bid_iv" bid_iv;
+  count_opt buf ~pos:(p + 104) "ask_iv" ask_iv;
+  u16 buf ~pos:(p + 108) "publisher_id" publisher_id;
+  i8 buf ~pos:(p + 110) "mark_exponent" mark_exponent;
+  i8 buf ~pos:(p + 111) "forward_exponent" forward_exponent;
+  i8 buf ~pos:(p + 112) "index_exponent" index_exponent;
+  i8 buf ~pos:(p + 113) "qty_exponent" qty_exponent;
+  i8 buf ~pos:(p + 114) "greeks_exponent" greeks_exponent;
+  i8 buf ~pos:(p + 115) "iv_exponent" iv_exponent;
+  commit t ~size
+;;
+
 let time_opt = Option.value_map ~default:no_px ~f:Time_ns.to_int_ns_since_epoch
 
 let statistic

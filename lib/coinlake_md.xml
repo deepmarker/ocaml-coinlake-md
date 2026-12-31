@@ -15,7 +15,7 @@
      appends fields carrying sinceVersion. Fields go widest first, so that each is
      aligned relative to the start of its block. -->
 <sbe:messageSchema xmlns:sbe="http://fixprotocol.io/2016/sbe"
-                   package="coinlake.md" id="19780" version="3"
+                   package="coinlake.md" id="19780" version="4"
                    description="Coinlake market data" byteOrder="littleEndian">
   <types>
     <composite name="messageHeader">
@@ -105,6 +105,9 @@
       <validValue name="Indicative_Funding_Rate8h">20009</validValue>
       <!-- The same as the venue states it, for its own interval. -->
       <validValue name="Indicative_Funding_Rate">20010</validValue>
+      <!-- What a price index's contracts would settle at, while the venue is averaging.
+           The time of the settlement is tsRef. -->
+      <validValue name="Indicative_Settlement_Price" sinceVersion="4">20011</validValue>
     </enum>
     <!-- What the number of a statistic is: DBN has a field for each. -->
     <enum name="Measure" encodingType="uint8">
@@ -305,8 +308,9 @@
     <field name="messages"     id="1" type="uint64"/>  <!-- ahead of this one, the header included -->
   </sbe:message>
 
-  <!-- 11: in files only, where the option's market at the time of each trade is asked for
-       too. The first fields are those of Trade. -->
+  <!-- 11: a trade with the option's market at its time. On Aeron, in place of Trade where
+       the venue says that much; in files where it is asked for. The first fields are those
+       of Trade. -->
   <sbe:message name="OptionTrade" id="11" sinceVersion="3" description="one execution in an option">
     <field name="tsEvent"       id="1" type="int64"/>
     <field name="tsRecv"        id="2" type="int64" presence="optional"/>
@@ -329,5 +333,37 @@
     <field name="ivExponent"    id="16" type="int8"/>
     <field name="side"          id="17" type="Side"/>
     <field name="flags"         id="18" type="TradeFlags"/>
+  </sbe:message>
+
+  <!-- 12: on Aeron, a stream of its own. The best bid and offer are Quote's. A field is
+       absent where the venue gives no number, as the volatility of a side with no order. -->
+  <sbe:message name="OptionTicker" id="12" sinceVersion="4" description="what a venue computes of an option">
+    <field name="tsEvent"         id="1" type="int64"/>
+    <field name="tsRecv"          id="2" type="int64"/>
+    <field name="markPx"          id="3" type="int64" presence="optional"/>
+    <!-- Of the underlying at the option's expiry, and now. -->
+    <field name="forwardPx"       id="4" type="int64" presence="optional"/>
+    <field name="indexPx"         id="5" type="int64" presence="optional"/>
+    <field name="openInterest"    id="6" type="int64" presence="optional"/>
+    <!-- In the venue's units: Deribit's vega is for one point of volatility and its theta
+         for one day, both in the currency the strike is in. -->
+    <field name="delta"           id="7" type="int64" presence="optional"/>
+    <field name="gamma"           id="8" type="int64" presence="optional"/>
+    <field name="vega"            id="9" type="int64" presence="optional"/>
+    <field name="theta"           id="10" type="int64" presence="optional"/>
+    <field name="rho"             id="11" type="int64" presence="optional"/>
+    <field name="tsInDelta"       id="12" type="int32"/>
+    <field name="instrumentId"    id="13" type="uint32"/>
+    <!-- Percent a year: what the mark price, the best bid and the best offer imply. -->
+    <field name="markIv"          id="14" type="uint32" presence="optional"/>
+    <field name="bidIv"           id="15" type="uint32" presence="optional"/>
+    <field name="askIv"           id="16" type="uint32" presence="optional"/>
+    <field name="publisherId"     id="17" type="uint16"/>
+    <field name="markExponent"    id="18" type="int8"/>
+    <field name="forwardExponent" id="19" type="int8"/>
+    <field name="indexExponent"   id="20" type="int8"/>
+    <field name="qtyExponent"     id="21" type="int8"/>   <!-- of openInterest -->
+    <field name="greeksExponent"  id="22" type="int8"/>
+    <field name="ivExponent"      id="23" type="int8"/>
   </sbe:message>
 </sbe:messageSchema>
