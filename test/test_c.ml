@@ -226,7 +226,7 @@ let test_current () =
   let header = In_channel.with_file "coinlake_md_sbe.h" ~f:(In_channel.input_lines) in
   let marked = String.is_substring ~substring:("schema md5: " ^ schema) in
   Alcotest.(check bool)
-    "coinlake_md_sbe.h is of this schema (else run c/gen.sh)"
+    "coinlake_md_sbe.h is of this schema (else run gen.sh)"
     true
     (List.exists (List.take header 5) ~f:marked)
 ;;
