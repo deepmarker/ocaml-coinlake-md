@@ -49,6 +49,10 @@ static inline size_t md_quote_size(void) {
     return md_message_size(coinlake_md_quote_sbe_block_length());
 }
 
+static inline size_t md_option_trade_size(void) {
+    return md_message_size(coinlake_md_optionTrade_sbe_block_length());
+}
+
 static inline size_t md_option_ticker_size(void) {
     return md_message_size(coinlake_md_optionTicker_sbe_block_length());
 }
@@ -96,6 +100,50 @@ static inline uint8_t *md_put_trade(uint8_t *out, const md_ids *ids, int64_t ts_
     coinlake_md_trade_set_pxExponent(&m, -MD_PRICE_SCALE);
     coinlake_md_trade_set_qtyExponent(&m, (int8_t)-ids->qty_scale);
     coinlake_md_trade_set_side(&m, (enum coinlake_md_side)side);
+    return out + size;
+}
+
+/* What an option's trade says more than another: the option's mark price and that of what
+   it is on (MD_NO_PRICE if absent), the volatility its price implies (MD_NO_COUNT), and
+   whether it was a block trade, and the leg of a combo. */
+typedef struct {
+    int64_t mark_px;
+    int64_t index_px;
+    uint32_t iv;
+    int8_t iv_exponent;
+    uint8_t block;
+    uint8_t combo;
+} md_option_fill;
+
+static inline uint8_t *md_put_option_trade(uint8_t *out, const md_ids *ids, int64_t ts_evt,
+                                           int64_t price, int64_t qty, char side,
+                                           int64_t sequence, const md_option_fill *o,
+                                           int32_t ts_in_delta) {
+    struct coinlake_md_optionTrade m;
+    struct coinlake_md_tradeFlags flags;
+    size_t size = md_option_trade_size();
+    MD_START(optionTrade, &m, out, size);
+    coinlake_md_optionTrade_set_tsEvent(&m, ts_evt);
+    coinlake_md_optionTrade_set_tsRecv(&m, ids->ts_recv);
+    coinlake_md_optionTrade_set_px(&m, price);
+    coinlake_md_optionTrade_set_qty(&m, qty);
+    coinlake_md_optionTrade_set_sequence(&m, (uint64_t)sequence);
+    coinlake_md_optionTrade_set_markPx(&m, o->mark_px);
+    coinlake_md_optionTrade_set_indexPx(&m, o->index_px);
+    coinlake_md_optionTrade_set_tsInDelta(&m, ts_in_delta);
+    coinlake_md_optionTrade_set_instrumentId(&m, ids->instrument_id);
+    coinlake_md_optionTrade_set_iv(&m, o->iv);
+    coinlake_md_optionTrade_set_publisherId(&m, ids->publisher_id);
+    coinlake_md_optionTrade_set_pxExponent(&m, -MD_PRICE_SCALE);
+    coinlake_md_optionTrade_set_qtyExponent(&m, (int8_t)-ids->qty_scale);
+    coinlake_md_optionTrade_set_markExponent(&m, -MD_PRICE_SCALE);
+    coinlake_md_optionTrade_set_indexExponent(&m, -MD_PRICE_SCALE);
+    coinlake_md_optionTrade_set_ivExponent(&m, o->iv_exponent);
+    coinlake_md_optionTrade_set_side(&m, (enum coinlake_md_side)side);
+    coinlake_md_optionTrade_flags(&m, &flags);
+    coinlake_md_tradeFlags_clear(&flags);
+    coinlake_md_tradeFlags_set_block(&flags, o->block != 0);
+    coinlake_md_tradeFlags_set_combo(&flags, o->combo != 0);
     return out + size;
 }
 

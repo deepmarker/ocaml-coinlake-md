@@ -101,6 +101,42 @@ let trade () =
   same "trade" 0 ids [ ts_event; price; qty; letter; sequence ] message
 ;;
 
+let option_trade () =
+  let ids = any_ids () in
+  let ts_event, price, qty, sequence = any (), any (), any (), any_id () in
+  let mark_px, index_px, iv = any_px (), any_px (), any_count () in
+  let iv_exponent = -int 0 18 in
+  let side = [| S.Side.Ask; Bid; None |].(int 0 2) in
+  let block, combo = int 0 1 = 1, int 0 1 = 1 in
+  let message =
+    S.Option_trade
+      { ts_event
+      ; ts_recv = Some ids.ts_recv
+      ; px = price
+      ; qty
+      ; sequence = id sequence
+      ; mark_px = px mark_px
+      ; index_px = px index_px
+      ; ts_in_delta = ts_in_delta ids
+      ; instrument_id = ids.instrument_id
+      ; iv = count iv
+      ; publisher_id = ids.publisher_id
+      ; px_exponent = -9
+      ; qty_exponent = -ids.qty_scale
+      ; mark_exponent = -9
+      ; index_exponent = -9
+      ; iv_exponent
+      ; side
+      ; flags = { block; combo }
+      }
+  in
+  let letter = Int64.of_int (Char.to_int (S.Side.to_char side)) in
+  let flag b = Int64.of_int (Bool.to_int b) in
+  let common = [ ts_event; price; qty; letter; sequence ] in
+  let own = [ mark_px; index_px; iv; Int64.of_int iv_exponent; flag block; flag combo ] in
+  same "option trade" 3 ids (common @ own) message
+;;
+
 let quote () =
   let ids = any_ids () in
   let ts_event, bid_px, ask_px = any (), any_px (), any_px () in
@@ -211,7 +247,7 @@ let option_ticker () =
     @ Array.to_list ivs
     @ Int64.[ of_int greeks_exponent; of_int iv_exponent ]
   in
-  same "option ticker" 3 ids values message
+  same "option ticker" 4 ids values message
 ;;
 
 let many f () =
@@ -238,6 +274,7 @@ let () =
     [ "generated", [ case "current" test_current ]
     ; ( "the OCaml codec's bytes"
       , [ case "trade" (many trade)
+        ; case "option trade" (many option_trade)
         ; case "quote" (many quote)
         ; case "book" (many book)
         ; case "option ticker" (many option_ticker)
