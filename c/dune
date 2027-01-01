@@ -5,5 +5,4 @@
 (library
  (name coinlake_md_c)
  (public_name coinlake_md.c)
- (modules)
  (install_c_headers coinlake_md coinlake_md_sbe))

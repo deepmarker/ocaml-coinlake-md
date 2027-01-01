@@ -3,6 +3,7 @@
 open Core
 open Coinlake_md
 module S = Md_schema
+module _ = Coinlake_md_c
 
 type values = (int64, Bigarray.int64_elt, Bigarray.c_layout) Bigarray.Array1.t
 
