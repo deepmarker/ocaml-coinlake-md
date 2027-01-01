@@ -10,6 +10,30 @@
   coinlake_md
   alcotest))
 
+; The C codec against the OCaml one.
+
+(copy_files ../lib/coinlake_md.xml)
+
+(copy_files ../c/coinlake_md_sbe.h)
+
+(test
+ (name test_c)
+ (modules test_c)
+ (deps coinlake_md.xml coinlake_md_sbe.h)
+ (preprocess
+  (pps ppx_jane))
+ (foreign_stubs
+  (language c)
+  (names md_c_stubs)
+  (flags :standard -O2 -Wall -Wextra))
+ (libraries
+  core
+  core_kernel.iobuf
+  splittable_random
+  coinlake_md
+  coinlake_md.c
+  alcotest))
+
 (executable
  (name golden)
  (modules golden)

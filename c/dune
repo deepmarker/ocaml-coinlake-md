@@ -1,0 +1,9 @@
+; The messages from C: coinlake_md_sbe.h is the codec sbe-tool generates from the schema
+; (gen.sh), coinlake_md.h writes messages with it. Headers only, for the stubs of a library
+; that depends on this one, or for a C program.
+
+(library
+ (name coinlake_md_c)
+ (public_name coinlake_md.c)
+ (modules)
+ (install_c_headers coinlake_md coinlake_md_sbe))

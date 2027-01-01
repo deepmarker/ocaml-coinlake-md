@@ -28,4 +28,5 @@
   bigdecimal
   ppx_jane
   sbe
+  (splittable_random :with-test)
   (alcotest :with-test)))
