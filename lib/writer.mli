@@ -104,6 +104,9 @@ val option_ticker
   -> bid_iv:int
   -> ask_iv:int
   -> iv_exponent:int
+  -> bid_px:int
+  -> ask_px:int
+  -> volume:int
   -> unit
 
 val quote

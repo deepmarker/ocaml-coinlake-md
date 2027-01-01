@@ -165,6 +165,9 @@ let messages : S.t list =
       ; qty_exponent = -1
       ; greeks_exponent = -8
       ; iv_exponent = -2
+      ; bid_px = None
+      ; ask_px = Some 17_500_000L
+      ; volume = Some 42L
       }
   ; File_header
       { start = ts_event

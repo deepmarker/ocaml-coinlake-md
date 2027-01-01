@@ -154,7 +154,7 @@ let test_options () =
       ~side:Ask
       ~flags
   in
-  let ticker ~forward_px ~rho ~bid_iv =
+  let ticker ~forward_px ~rho ~bid_iv ~bid_px ~volume =
     Writer.option_ticker
       w
       ~publisher_id:2
@@ -180,13 +180,21 @@ let test_options () =
       ~bid_iv
       ~ask_iv:22
       ~iv_exponent:(-2)
+      ~bid_px
+      ~ask_px:24
+      ~volume
   in
   let combo : S.Trade_flags.t = { block = false; combo = true } in
   let block : S.Trade_flags.t = { block = true; combo = false } in
   trade ~mark_px:3 ~iv:7416 combo;
   trade ~mark_px:Writer.no_px ~iv:Writer.no_count block;
-  ticker ~forward_px:12 ~rho:19 ~bid_iv:21;
-  ticker ~forward_px:Writer.no_px ~rho:Writer.no_px ~bid_iv:Writer.no_count;
+  ticker ~forward_px:12 ~rho:19 ~bid_iv:21 ~bid_px:23 ~volume:25;
+  ticker
+    ~forward_px:Writer.no_px
+    ~rho:Writer.no_px
+    ~bid_iv:Writer.no_count
+    ~bid_px:Writer.no_px
+    ~volume:Writer.no_px;
   let expect_trade mark_px iv flags : S.t =
     Option_trade
       { ts_event = i64 ts_event
@@ -209,7 +217,7 @@ let test_options () =
       ; flags
       }
   in
-  let expect_ticker forward_px rho bid_iv : S.t =
+  let expect_ticker forward_px rho bid_iv bid_px volume : S.t =
     Option_ticker
       { ts_event = i64 ts_event
       ; ts_recv = i64 ts_recv
@@ -234,6 +242,9 @@ let test_options () =
       ; qty_exponent = -1
       ; greeks_exponent = -6
       ; iv_exponent = -2
+      ; bid_px
+      ; ask_px = Some 24L
+      ; volume
       }
   in
   check_same
@@ -241,8 +252,8 @@ let test_options () =
     w
     [ expect_trade (Some 3L) (Some 7416) combo
     ; expect_trade None None block
-    ; expect_ticker (Some 12L) (Some 19L) (Some 21)
-    ; expect_ticker None None None
+    ; expect_ticker (Some 12L) (Some 19L) (Some 21) (Some 23L) (Some 25L)
+    ; expect_ticker None None None None None
     ]
 ;;
 

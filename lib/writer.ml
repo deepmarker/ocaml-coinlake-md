@@ -279,6 +279,9 @@ let option_ticker
       ~bid_iv
       ~ask_iv
       ~iv_exponent
+      ~bid_px
+      ~ask_px
+      ~volume
   =
   let block_length = S.Option_ticker.block_length in
   let size = header_length + block_length in
@@ -307,6 +310,9 @@ let option_ticker
   i8 buf ~pos:(p + 113) "qty_exponent" qty_exponent;
   i8 buf ~pos:(p + 114) "greeks_exponent" greeks_exponent;
   i8 buf ~pos:(p + 115) "iv_exponent" iv_exponent;
+  px_opt buf ~pos:(p + 116) bid_px;
+  px_opt buf ~pos:(p + 124) ask_px;
+  px_opt buf ~pos:(p + 132) volume;
   commit t ~size
 ;;
 
